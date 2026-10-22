@@ -32,7 +32,14 @@ La dirección de la empresa necesita un informe completo sobre la situación de 
 
 Solución:
 ```sql
-
+select
+	D.nombre as nombre_departamento,
+	Dir.nombre || " " || Dir.apellido1 as nombre_director,
+	count(distinct notDir.dni) as num_empleados,
+	count(distinct P.numero) as num_proyectos
+from departamento D left join empleado Dir on D.director = Dir.dni left join empleado notDir on D.director != notDir.dni and D.numero = notDir.dpto left join proyecto P on P.dpto = D.numero
+group by nombre_departamento
+order by num_empleados desc;
 ```
 
 Tabla resultado:
@@ -176,7 +183,15 @@ Escribe una consulta que muestre los nombres de los departamentos cuyo sueldo me
 
 Solución:
 ```sql
-
+SELECT
+ D.nombre,
+ AVG(E.sueldo) AS sueldoMedio
+FROM EMPLEADO E INNER JOIN DEPARTAMENTO D ON (E.dpto = D.numero)
+GROUP BY D.numero, D.nombre
+HAVING AVG(E.sueldo) > ( SELECT AVG(Sueldo)
+						 FROM EMPLEADO
+						 WHERE Dpto = 5
+					    );
 ```
 
 Tabla resultado:
@@ -291,7 +306,12 @@ Escribe una consulta que liste el nombre y apellido de los empleados que trabaja
 
 Solución:
 ```sql
-
+select distinct
+	E.nombre,
+	E.apellido1
+from empleado E inner join trabaja_en TE on E.dni = TE.empleado inner join proyecto P on TE.proyecto = P.numero
+where P.ubicacion = 'Madrid'
+order by E.nombre, E.apellido1;
 ```
 
 Tabla resultado:
@@ -431,7 +451,12 @@ Escribe una consulta que liste el el nombre y apellido de cada empleado junto co
 
 Solución:
 ```sql
-
+select distinct
+	nombre,
+	apellido1,
+	(select (E1.sueldo - avg(E2.sueldo)) from empleado E2 where E1.dpto = E2.dpto) as diferenciaSueldoMedio
+from empleado E1
+order by diferenciaSueldoMedio desc;
 ```
 
 Tabla resultado:
@@ -518,7 +543,14 @@ Escribe una consulta que liste el nombre de los proyectos donde trabaja al menos
 
 Solución:
 ```sql
-
+SELECT DISTINCT
+    p.nombre AS nombre
+FROM PROYECTO p
+JOIN TRABAJA_EN te ON p.numero = te.proyecto
+JOIN EMPLEADO e ON te.empleado = e.dni
+JOIN DEPARTAMENTO d ON e.dpto = d.numero
+WHERE d.nombre = 'Investigación'
+ORDER BY p.nombre ASC;
 ```
 
 Tabla resultado:
@@ -607,7 +639,21 @@ SELECT nombre, apellido1, sueldo FROM EMPLEADO;
 
 Solución:
 ```sql
-
+UPDATE EMPLEADO
+SET sueldo = sueldo * 1.2
+WHERE dni IN (
+    SELECT empleado 
+    FROM TRABAJA_EN 
+    GROUP BY empleado 
+    HAVING SUM(horas) > (
+        SELECT AVG(total_horas) 
+        FROM (
+            SELECT SUM(horas) AS total_horas 
+            FROM TRABAJA_EN 
+            GROUP BY empleado
+        ) AS promedio_empleados
+    )
+);
 ```
 
 Tabla resultado:
@@ -738,7 +784,13 @@ Escribe una consulta que devuelva el `dni` de los empleados que no tienen ningú
 
 Solución:
 ```sql
-
+SELECT dni
+FROM EMPLEADO
+WHERE dni NOT IN (
+    SELECT empleado 
+    FROM FAMILIAR
+)
+ORDER BY dni;
 ```
 
 Tabla resultado:
@@ -796,7 +848,20 @@ WHERE P.ubicacion = 'Madrid';
 
 Solución:
 ```sql
-
+SELECT 
+    E.nombre,
+    E.apellido1
+FROM EMPLEADO E
+WHERE dni IN (
+    SELECT empleado
+    FROM TRABAJA_EN
+    WHERE proyecto IN (
+        SELECT numero
+        FROM proyecto
+        WHERE ubicacion = 'Madrid'
+    )
+)
+ORDER BY E.nombre;
 ```
 
 Tabla resultado:
