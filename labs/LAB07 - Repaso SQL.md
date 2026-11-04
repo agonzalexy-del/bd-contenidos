@@ -26,7 +26,13 @@ Escribe una consulta que muestre el nombre, apellido1 y sueldo de los empleados 
 
 Solución:
 ```sql
-
+select
+	nombre,
+	apellido1,
+	sueldo
+from empleado
+where sueldo between 25000 and 40000 and (substring(nombre,1,1) = 'A' or substring(nombre,1,1) = 'J')
+order by sueldo desc, nombre;
 ```
 
 **Tabla resultado:**
@@ -52,7 +58,14 @@ Escribe una consulta que muestre, para cada departamento, el número de empleado
 
 Solución:
 ```sql
-
+select 
+	dpto,
+	count(dpto) as num_empleados,
+	sum(sueldo) as sueldo_total
+from empleado 
+group by(dpto)
+having count(dpto) > 1
+order by sueldo desc;
 ```
 
 **Tabla resultado:**
@@ -76,7 +89,14 @@ Escribe una consulta que muestre el nombre y apellido1 del empleado, el nombre d
 
 Solución:
 ```sql
-
+select
+	E.nombre as nombre_empleado,
+	E.apellido1,
+	P.nombre as nombre_proyecto,
+	D.nombre as nombre_departamento
+from empleado E join trabaja_en T on E.dni = T.empleado join proyecto P on T.proyecto = P.numero join departamento D on D.numero = P.dpto
+where substring(E.apellido1, 1, 1) = 'P'
+order by E.nombre;
 ```
 
 **Tabla resultado:**
@@ -106,7 +126,16 @@ Ordena por número de empleados descendente.
 
 Solución:
 ```sql
-
+select
+	case 
+		when sueldo < 30000 then 'Junior'
+		when sueldo > 45000 then 'Executive'
+		else 'Senior'
+		end as categoria_salarial,
+	count(*) as num_empleados
+from empleado
+group by categoria_salarial
+order by num_empleados desc;
 ```
 
 **Tabla resultado:**
@@ -136,7 +165,26 @@ Ordena por total de horas descendente y, luego, alfabéticamente por apellido y 
 
 Solución:
 ```sql
-
+WITH horas_empleado AS (
+    SELECT 
+        e.dni,
+        e.nombre,
+        e.apellido1,
+        SUM(t.horas) AS total_horas
+    FROM EMPLEADO e
+    JOIN TRABAJA_EN t ON e.dni = t.empleado
+    GROUP BY e.dni, e.nombre, e.apellido1
+)
+SELECT 
+    nombre,
+    apellido1,
+    total_horas
+FROM horas_empleado
+WHERE total_horas > 30
+ORDER BY 
+    total_horas DESC,
+    apellido1 ASC,
+    nombre ASC;
 ```
 
 **Tabla resultado:**
